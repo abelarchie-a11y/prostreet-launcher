@@ -12,6 +12,7 @@ jobs:
         run: |
           mkdir -p app/src/main/java/com/pocom5/prostreet
           cat > settings.gradle <<'EOF'
+          pluginManagement{repositories{google();mavenCentral();gradlePluginPortal()}}
           rootProject.name='NFSProStreetLauncher'
           include ':app'
           EOF
