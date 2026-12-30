@@ -1,0 +1,51 @@
+name: Build APK
+on: [workflow_dispatch, push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - name: Create project
+        run: |
+          mkdir -p app/src/main/java/com/pocom5/prostreet
+          cat > settings.gradle <<'EOF'
+          rootProject.name='NFSProStreetLauncher'
+          include ':app'
+          EOF
+          cat > build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android { namespace 'com.pocom5.prostreet'; compileSdk 34
+           defaultConfig { applicationId 'com.pocom5.prostreet'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+           compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 } }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+          <queries><package android:name="com.winlator"/><package android:name="com.winlator.cmod"/><package android:name="xyz.aethersx2.android"/><package android:name="xyz.nethersx2.android"/></queries>
+          <application android:label="ProStreet M5 Launcher" android:theme="@android:style/Theme.Material.NoActionBar">
+          <activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+          </application></manifest>
+          EOF
+          cat > app/src/main/java/com/pocom5/prostreet/MainActivity.java <<'EOF'
+          package com.pocom5.prostreet;
+          import android.app.Activity; import android.content.*; import android.graphics.Color; import android.os.Bundle; import android.view.*; import android.widget.*;
+          public class MainActivity extends Activity {
+           TextView status;
+           void openPkg(String[] p,String n){for(String x:p){Intent i=getPackageManager().getLaunchIntentForPackage(x);if(i!=null){startActivity(i);return;}}status.setText(n+" hindi pa naka-install.");}
+           Button btn(String t,View.OnClickListener l){Button b=new Button(this);b.setText(t);b.setAllCaps(false);b.setTextSize(17);b.setOnClickListener(l);return b;}
+           protected void onCreate(Bundle s){super.onCreate(s);ScrollView sv=new ScrollView(this);LinearLayout ll=new LinearLayout(this);ll.setOrientation(1);ll.setPadding(42,42,42,42);ll.setBackgroundColor(Color.rgb(12,12,16));sv.addView(ll);
+           TextView title=new TextView(this);title.setText("NEED FOR SPEED\nPROSTREET");title.setTextColor(Color.WHITE);title.setTextSize(34);title.setTypeface(null,1);ll.addView(title);
+           TextView sub=new TextView(this);sub.setText("POCO M5 • Helio G99 • Mali-G57 MC2 • 6GB RAM\n\nPC via Winlator Mali:\n960x540, Vortek/System driver\nDXVK 1.11.1 Sarek, VRAM 1024MB\nBox64 Performance, Low graphics\nAA Off, Motion Blur Off\n\nPS2 via NetherSX2:\nVulkan, 1x resolution, MTVU On\nEE Cycle Rate -1 kung bumabagal\n\nXbox 360: hindi playable sa Helio G99.");sub.setTextColor(Color.rgb(210,210,220));sub.setTextSize(16);sub.setPadding(0,24,0,24);ll.addView(sub);
+           ll.addView(btn("Launch via Winlator (PC)",v->openPkg(new String[]{"com.winlator.cmod","com.winlator"},"Winlator")));
+           ll.addView(btn("Launch via NetherSX2 (PS2)",v->openPkg(new String[]{"xyz.nethersx2.android","xyz.aethersx2.android"},"NetherSX2")));
+           status=new TextView(this);status.setTextColor(Color.rgb(255,190,60));status.setPadding(0,24,0,0);ll.addView(status);setContentView(sv);}}
+          EOF
+      - run: gradle assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with: {name: ProStreet-M5-APK, path: app/build/outputs/apk/debug/*.apk}
